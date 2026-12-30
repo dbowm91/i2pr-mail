@@ -251,3 +251,56 @@ fn pop3_credential_ceilings_reject_before_any_command_is_written() {
         format!("USER {at_limit}\r\n").into_bytes()
     );
 }
+
+#[test]
+fn pop3_restart_reconciles_uidl_when_server_ordinals_change() {
+    let scripted = |transcript: &[u8]| {
+        let output = Arc::new(Mutex::new(Vec::new()));
+        FakeTransport {
+            script: Mutex::new(Some(Script {
+                input: std::io::Cursor::new(transcript.to_vec()),
+                output: output.clone(),
+            })),
+            output,
+            service: i2pr_mail_domain::MailService::Pop3,
+        }
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let first = scripted(b"+OK ready\r\n-ERR no cap\r\n+OK user\r\n+OK pass\r\n+OK 1 42\r\n+OK list\r\n1 stable\r\n.\r\n+OK sizes\r\n1 42\r\n.\r\n-ERR TOP unsupported\r\n+OK retrieved\r\nSubject: first\r\n\r\nbody\r\n.\r\n+OK bye\r\n");
+    let original_id = {
+        let mut store = i2pr_mail_store::Store::open(dir.path()).unwrap();
+        let report = sync_pop3(&first, &mut store, "account", "alice", "secret").unwrap();
+        assert_eq!(report.bodies_cached, 1);
+        store
+            .message_by_uidl("account", "stable")
+            .unwrap()
+            .unwrap()
+            .id
+    };
+    let second = scripted(b"+OK ready\r\n-ERR no cap\r\n+OK user\r\n+OK pass\r\n+OK 2 84\r\n+OK list\r\n1 new\r\n2 stable\r\n.\r\n+OK sizes\r\n1 42\r\n2 42\r\n.\r\n+OK top\r\nSubject: second\r\n\r\n.\r\n+OK bye\r\n");
+    let mut store = i2pr_mail_store::Store::open(dir.path()).unwrap();
+    let report = sync_pop3(&second, &mut store, "account", "alice", "secret").unwrap();
+    assert_eq!(report.remote_count, 2);
+    assert_eq!(report.headers_cached, 1);
+    assert_eq!(report.bodies_cached, 0);
+    let stable = store.message_by_uidl("account", "stable").unwrap().unwrap();
+    assert_eq!(stable.id, original_id);
+    assert_eq!(
+        stable.state,
+        StoredMessageState::Receive(ReceiveState::BodyCached)
+    );
+    assert_eq!(
+        store.raw_for_message(&stable.id).unwrap().unwrap(),
+        b"Subject: first\r\n\r\nbody\r\n"
+    );
+    let new = store.message_by_uidl("account", "new").unwrap().unwrap();
+    assert_ne!(stable.id, new.id);
+    assert_eq!(
+        store.raw_for_message(&new.id).unwrap().unwrap(),
+        b"Subject: second\r\n\r\n"
+    );
+    let written = String::from_utf8(second.written()).unwrap();
+    assert!(written.contains("TOP 1 0\r\n"));
+    assert!(!written.contains("TOP 2 "));
+    assert!(!written.contains("RETR "));
+}
