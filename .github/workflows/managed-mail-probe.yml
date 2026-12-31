@@ -27,8 +27,8 @@ jobs:
       - name: Build isolated static sample
         run: |
           test "$(git -C router rev-parse HEAD)" = ae34a391f8826b0a69b72bfab2484c2bf130179e
-          cargo fmt --manifest-path managed-probe/Cargo.toml -- --check
-          cargo rustc --manifest-path managed-probe/Cargo.toml -- -C target-feature=+crt-static
+          cargo +1.89.0 fmt --manifest-path managed-probe/Cargo.toml -- --check
+          cargo +1.89.0 rustc --manifest-path managed-probe/Cargo.toml -- -C target-feature=+crt-static
           file managed-probe/target/debug/i2pr-mail-managed-probe
           readelf -l managed-probe/target/debug/i2pr-mail-managed-probe
           if readelf -l managed-probe/target/debug/i2pr-mail-managed-probe | grep -q INTERP; then exit 1; fi
@@ -43,4 +43,4 @@ jobs:
         working-directory: router
         run: |
           export I2PR_EXTERNAL_APP_BINARY="$GITHUB_WORKSPACE/managed-probe/target/debug/i2pr-mail-managed-probe"
-          cargo test --locked -p i2pr-daemon --lib app_runtime_qualification::tests::signed_external_mail_private_sam_wire -- --exact --test-threads=1 --nocapture
+          cargo +1.89.0 test --locked -p i2pr-daemon --lib app_runtime_qualification::tests::signed_external_mail_private_sam_wire -- --exact --test-threads=1 --nocapture
