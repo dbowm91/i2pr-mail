@@ -1,0 +1,46 @@
+name: Secured managed Mail probe
+on:
+  push:
+    branches: [work/managed-mail-private-sam-probe]
+  pull_request:
+    paths: ['managed-probe/**', '.github/workflows/managed-mail-probe.yml']
+permissions:
+  contents: read
+jobs:
+  signed-secured:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: dbowm91/i2pr
+          ref: ae34a391f8826b0a69b72bfab2484c2bf130179e
+          path: router
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: '1.89.0'
+          components: rustfmt
+      - name: Build isolated static sample
+        run: |
+          test "$(git -C router rev-parse HEAD)" = ae34a391f8826b0a69b72bfab2484c2bf130179e
+          cargo fmt --manifest-path managed-probe/Cargo.toml -- --check
+          cargo rustc --manifest-path managed-probe/Cargo.toml -- -C target-feature=+crt-static
+          file managed-probe/target/debug/i2pr-mail-managed-probe
+          readelf -l managed-probe/target/debug/i2pr-mail-managed-probe
+          if readelf -l managed-probe/target/debug/i2pr-mail-managed-probe | grep -q INTERP; then exit 1; fi
+      - name: Adapt exact signed-package test harness only
+        run: |
+          python3 managed-probe/qualify.py router
+          test "$(git -C router diff --name-only)" = crates/i2pr-daemon/src/app_runtime_qualification.rs
+      - name: Build canonical manager and apphost
+        working-directory: router
+        run: cargo build --locked -p i2pr-app-fixture -p i2pr-apphost -p i2pr-appd -p i2pr-appctl
+      - name: Qualify signed Secured sample
+        working-directory: router
+        run: |
+          export I2PR_EXTERNAL_APP_BINARY="$GITHUB_WORKSPACE/managed-probe/target/debug/i2pr-mail-managed-probe"
+          cargo test --locked -p i2pr-daemon --lib app_runtime_qualification::tests::signed_external_mail_private_sam_wire -- --exact --test-threads=1 --nocapture

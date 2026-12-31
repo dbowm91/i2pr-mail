@@ -1,0 +1,19 @@
+[package]
+name = "i2pr-mail-managed-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+i2pr-app-sdk = { path = "../router/crates/i2pr-app-sdk", features = ["tokio-adapter"] }
+i2pr-app-proto = { path = "../router/crates/i2pr-app-proto" }
+i2pr-mail-domain = { path = "../crates/mail-domain" }
+i2pr-mail-proto = { path = "../crates/mail-proto" }
+i2pr-mail-sam = { path = "../crates/mail-sam" }
+futures-executor = "0.3"
+tokio = { version = "1.48", default-features = false, features = ["io-util"] }
+serde_json = "1"
