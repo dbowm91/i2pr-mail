@@ -1,7 +1,7 @@
 name: Secured managed Mail probe
 on:
   push:
-    branches: [work/managed-mail-private-sam-probe]
+    branches: [work/managed-mail-private-sam-probe, work/managed-runtime-wire-contract]
   pull_request:
     paths: ['managed-probe/**', '.github/workflows/managed-mail-probe.yml']
 permissions:

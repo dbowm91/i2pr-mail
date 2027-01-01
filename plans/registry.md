@@ -26,11 +26,11 @@ Canonical direction:
 | Subsystem | Status | Roadmap | Current milestone | Dependencies or blockers |
 |---|---|---|---|---|
 | Mail backend post-M005 corrective | closed | plans/subsystems/mail-backend-post-m005-corrective-addendum.md | M009 closed | M007-M009 all closed; hosted verification green on run 37376165523. |
-| Mail backend foundation | active | plans/subsystems/mail-backend-foundation-roadmap.md | M011 closed; M006 blocked | M001–M005 and M007–M010 are closed and were integrated to `main` by history-preserving fast-forward in M011; the work branch `codex/foundation-planning` is retired. No dependency-ready local implementation work remains. M006 is the only active capability plan and remains blocked on the upstream app-side managed-app runtime. |
+| Mail backend foundation | active | plans/subsystems/mail-backend-foundation-roadmap.md | M011 closed; M012 active; M006 blocked | Foundation is on main. The signed SAM-only Secured probe demonstrates upstream reachability; M012 qualifies protocol and storage boundaries separately. Full M006 remains blocked on cancellation-safe app-side execution and Secured persistence. |
 
 ## Dependency-ready implementation plans
 
-None. Every locally executable milestone is closed; M006 is blocked on an external upstream dependency.
+- M012 — [managed runtime-wire and durable state boundary](implementation/mail-backend-foundation/012-managed-runtime-wire-and-durable-state-boundary.md) (active; development-only qualification).
 
 ## Active closure work
 
@@ -40,7 +40,7 @@ None.
 
 | Subsystem | Milestone | Status | Plan | Blocker |
 |---|---|---|---|---|
-| Mail backend foundation | M006 i2pr adapter | blocked | plans/implementation/mail-backend-foundation/006-i2pr-managed-app-transport-adapter.md | One condition remains. Its local gate is satisfied: all foundation and corrective work through M010 is closed, and M011 integrated that qualified work to `main`, so M006 starts from mainline authority rather than a retired work branch. The remaining blocker is upstream reachability, re-audited 2026-10-06 against i2pr `main` `144c54da`: Plan 355's router-side gateway is not an app runtime/channel — `AppGatewaySession`, `AppGatewayAuthorization`, `AppGatewayLimits`, and `AppGatewayComposition` remain `pub(crate)` in `crates/i2pr-daemon/src/app_gateway.rs`, referenced nowhere else in the repository, under a `#![allow(dead_code)]` reading "No production app-runtime caller exists yet" — and the package/lifecycle + AppManager successor remains unregistered and eligible only for a future plan. M006 cannot execute until that upstream app-side milestone is planned and closed. |
+| Mail backend foundation | M006 i2pr adapter | blocked | plans/implementation/mail-backend-foundation/006-i2pr-managed-app-transport-adapter.md | The signed Secured SAM-only dev sample has demonstrated the upstream private STREAM path. Its serial inherited-pipe owner has no production interruptible synchronous `MailTransport` contract. Secured syscall policy also excludes normal SQLite write syscalls. M012 checks the two boundaries without changing grants, threads, storage or runtime authority. |
 
 ## Recently closed or conditionally closed work
 

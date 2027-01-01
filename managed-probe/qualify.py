@@ -47,7 +47,12 @@ source = source.replace(marker, """    #[cfg(all(target_os = "linux", any(target
         assert_eq!(rows.len(), 2);
         assert_eq!(rows[0]["detail"], serde_json::json!({"service":"pop","port":110,"closed":4,"verified":true}));
         assert_eq!(rows[1]["detail"], serde_json::json!({"service":"smtp","port":25,"closed":4,"verified":true}));
-        println!("PASS: signed Secured SAM-only sample; private POP3 UIDL and SMTP envelope/RSET wire; eight handles closed; no delivery");
+        let runtime: Vec<_> = outcome.transcript.iter().filter(|row| row["step"] == "runtime-wire").collect();
+        assert_eq!(runtime.len(), 3);
+        assert_eq!(runtime[0]["detail"], serde_json::json!({"case":"pop-initial","port":110,"commands":10,"closed":4,"verified":true}));
+        assert_eq!(runtime[1]["detail"], serde_json::json!({"case":"pop-reconnect","port":110,"commands":8,"closed":4,"verified":true}));
+        assert_eq!(runtime[2]["detail"], serde_json::json!({"case":"smtp-refused","port":25,"commands":6,"closed":4,"verified":true}));
+        println!("PASS: signed Secured SAM-only sample; existing codec wire and exact shared runtime transcripts; twenty handles closed; no SMTP DATA or delivery");
     }
 
 """ + marker)
