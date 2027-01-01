@@ -5,6 +5,9 @@ use i2pr_app_sdk::{AppEvent, Session};
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+#[path = "../fixtures/runtime_wire.rs"]
+mod runtime_fixture;
+
 struct BlockingStdin(std::io::Stdin);
 
 impl tokio::io::AsyncRead for BlockingStdin {
@@ -79,7 +82,7 @@ struct Lines {
 
 impl Lines {
     async fn open(&mut self, session: &mut ProbeSession) -> Result<u32, ProbeError> {
-        if self.pending.len() >= 4 || self.retired.len() > 8 {
+        if self.pending.len() >= 4 || self.retired.len() >= 20 {
             return Err("stream limit".into());
         }
         let id = session.open(AppService::Sam).await?;
@@ -215,23 +218,13 @@ impl Lines {
     }
 }
 
-async fn service_wire(
+async fn open_pair(
     session: &mut ProbeSession,
     lines: &mut Lines,
-    service: MailService,
-    transcript: &Path,
-) -> Result<(), ProbeError> {
-    let (name, port) = match service {
-        MailService::Pop3 => ("pop", 110),
-        MailService::Smtp => ("smtp", 25),
-    };
-    let phase = |step| {
-        note(
-            transcript,
-            "mail-phase",
-            serde_json::json!({"service":name, "phase":step}),
-        )
-    };
+    name: &str,
+    port: u16,
+    phase: impl Fn(&str) -> std::io::Result<()>,
+) -> Result<[u32; 4], ProbeError> {
     phase("peer")?;
     let peer = lines.open(session).await?;
     session
@@ -310,6 +303,60 @@ async fn service_wire(
         return Err("missing accepted peer".into());
     }
 
+    Ok([peer, client, accept, connect])
+}
+
+async fn runtime_wire(
+    session: &mut ProbeSession,
+    lines: &mut Lines,
+    case: &runtime_fixture::WireCase,
+    transcript: &Path,
+) -> Result<(), ProbeError> {
+    let [peer, client, accept, connect] =
+        open_pair(session, lines, case.name, case.port, |_| Ok(())).await?;
+    lines
+        .exchange(session, accept, connect, case.greeting)
+        .await?;
+    for step in case.steps {
+        lines
+            .exchange(session, connect, accept, step.command)
+            .await?;
+        for reply in step.replies {
+            lines.exchange(session, accept, connect, reply).await?;
+        }
+    }
+    for id in [connect, accept, client, peer] {
+        lines.close(session, id).await?;
+    }
+    note(
+        transcript,
+        "runtime-wire",
+        serde_json::json!({
+            "case": case.name, "port": case.port, "commands": case.steps.len(),
+            "closed": 4, "verified": true,
+        }),
+    )?;
+    Ok(())
+}
+
+async fn service_wire(
+    session: &mut ProbeSession,
+    lines: &mut Lines,
+    service: MailService,
+    transcript: &Path,
+) -> Result<(), ProbeError> {
+    let (name, port) = match service {
+        MailService::Pop3 => ("pop", 110),
+        MailService::Smtp => ("smtp", 25),
+    };
+    let phase = |step: &str| {
+        note(
+            transcript,
+            "mail-phase",
+            serde_json::json!({"service":name, "phase":step}),
+        )
+    };
+    let [peer, client, accept, connect] = open_pair(session, lines, name, port, &phase).await?;
     phase("wire")?;
     match service {
         MailService::Pop3 => {
@@ -460,6 +507,9 @@ fn run() -> Result<(), ProbeError> {
         let mut lines = Lines::default();
         service_wire(&mut session, &mut lines, MailService::Pop3, &transcript).await?;
         service_wire(&mut session, &mut lines, MailService::Smtp, &transcript).await?;
+        for case in runtime_fixture::CASES {
+            runtime_wire(&mut session, &mut lines, case, &transcript).await?;
+        }
         note(&transcript, "complete", serde_json::json!({}))?;
         Ok(())
     });

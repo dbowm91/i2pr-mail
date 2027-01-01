@@ -8,7 +8,7 @@ Development sequencing and implementation handoff are controlled by plans/regist
 
 ## Development
 
-The workspace targets Rust 1.88+ / edition 2024, pinned exactly by `rust-toolchain.toml`. Runtime integration is currently verified with scripted in-memory transport; no direct host networking is implemented.
+The workspace targets Rust 1.88+ / edition 2024, pinned exactly by `rust-toolchain.toml`. Runtime protocol and durable state are qualified with scripted in-memory transport. A separate [signed managed SAM probe](managed-probe/README.md) exercises the private AppHost channel with synthetic peers and shares a runtime wire contract; a production managed transport and Secured persistence adapter are not yet implemented. No direct host networking is implemented.
 
 ## Verification
 
