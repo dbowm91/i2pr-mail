@@ -34,7 +34,12 @@ pub const POP_INITIAL: WireCase = WireCase {
         },
         WireStep {
             command: b"UIDL\r\n",
-            replies: &[b"+OK listing\r\n", b"1 fixture-one\r\n", b"2 fixture-two\r\n", b".\r\n"],
+            replies: &[
+                b"+OK listing\r\n",
+                b"1 fixture-one\r\n",
+                b"2 fixture-two\r\n",
+                b".\r\n",
+            ],
         },
         WireStep {
             command: b"LIST\r\n",
@@ -88,7 +93,12 @@ pub const POP_RECONNECT: WireCase = WireCase {
         },
         WireStep {
             command: b"UIDL\r\n",
-            replies: &[b"+OK listing\r\n", b"1 fixture-two\r\n", b"2 fixture-one\r\n", b".\r\n"],
+            replies: &[
+                b"+OK listing\r\n",
+                b"1 fixture-two\r\n",
+                b"2 fixture-one\r\n",
+                b".\r\n",
+            ],
         },
         WireStep {
             command: b"LIST\r\n",
@@ -112,7 +122,11 @@ pub const SMTP_REFUSED: WireCase = WireCase {
     steps: &[
         WireStep {
             command: b"EHLO i2pmail.invalid\r\n",
-            replies: &[b"250-fixture\r\n", b"250-SIZE 10000\r\n", b"250 AUTH LOGIN\r\n"],
+            replies: &[
+                b"250-fixture\r\n",
+                b"250-SIZE 10000\r\n",
+                b"250 AUTH LOGIN\r\n",
+            ],
         },
         WireStep {
             command: b"AUTH LOGIN\r\n",

@@ -136,7 +136,11 @@ fn shared_managed_wire_runtime_reopens_uidl_state_and_keeps_refused_smtp_retry_s
     .unwrap();
     initial.assert_finished();
     assert_eq!(
-        (report.remote_count, report.headers_cached, report.bodies_cached),
+        (
+            report.remote_count,
+            report.headers_cached,
+            report.bodies_cached
+        ),
         (2, 1, 1)
     );
     let first = store
@@ -163,7 +167,11 @@ fn shared_managed_wire_runtime_reopens_uidl_state_and_keeps_refused_smtp_retry_s
         store.raw_for_message(&second.id).unwrap().unwrap(),
         b"Subject: second\r\n\r\nbody\r\n"
     );
-    assert!(store.mark_delete_pending("fixture-account", "fixture-one").unwrap());
+    assert!(
+        store
+            .mark_delete_pending("fixture-account", "fixture-one")
+            .unwrap()
+    );
     drop(store);
 
     let mut store = i2pr_mail_store::Store::open(directory.path()).unwrap();
@@ -186,7 +194,11 @@ fn shared_managed_wire_runtime_reopens_uidl_state_and_keeps_refused_smtp_retry_s
     .unwrap();
     reconnect.assert_finished();
     assert_eq!(
-        (report.remote_count, report.headers_cached, report.bodies_cached),
+        (
+            report.remote_count,
+            report.headers_cached,
+            report.bodies_cached
+        ),
         (2, 0, 0)
     );
     drop(store);
@@ -206,7 +218,10 @@ fn shared_managed_wire_runtime_reopens_uidl_state_and_keeps_refused_smtp_retry_s
         StoredMessageState::Receive(ReceiveState::RemoteDeletionCommitted)
     );
     assert_eq!(second_after, second);
-    assert_eq!(store.messages_for_account("fixture-account").unwrap().len(), 2);
+    assert_eq!(
+        store.messages_for_account("fixture-account").unwrap().len(),
+        2
+    );
     assert_eq!(
         store.raw_for_message(&second.id).unwrap().unwrap(),
         b"Subject: second\r\n\r\nbody\r\n"
@@ -238,9 +253,15 @@ fn shared_managed_wire_runtime_reopens_uidl_state_and_keeps_refused_smtp_retry_s
     let store = i2pr_mail_store::Store::open(directory.path()).unwrap();
     assert_eq!(
         store.outbox_state("refused-outbox").unwrap(),
-        Some((SubmissionState::FailedSafeToRetry, SubmissionProgress::NotStarted))
+        Some((
+            SubmissionState::FailedSafeToRetry,
+            SubmissionProgress::NotStarted
+        ))
     );
     assert_eq!(store.outbox_raw("refused-outbox").unwrap().unwrap(), raw);
-    assert_eq!(store.outbox_recipients("refused-outbox").unwrap(), recipients);
+    assert_eq!(
+        store.outbox_recipients("refused-outbox").unwrap(),
+        recipients
+    );
     assert!(store.sent_raw("sent-refused-outbox").unwrap().is_none());
 }
